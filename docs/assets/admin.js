@@ -50,7 +50,19 @@
   };
   $('#logout').onclick = () => { tok.set(null); showLogin(); };
   async function start() {
-    try { [ME] = await Promise.all([api('/me'), loadDocs()]); } catch { return; }
+    if (!tok.get()) {
+      showLogin();
+      return;
+    }
+    try {
+      [ME] = await Promise.all([api('/me'), loadDocs()]);
+    } catch (error) {
+      showLogin();
+      $('#loginErr').textContent = error.message === 'auth'
+        ? 'Your session has expired. Please sign in again.'
+        : 'DeckRoom could not load your workspace. Refresh to retry.';
+      return;
+    }
     $('#login').hidden = true; $('#shell').hidden = false;
     $('#navTeam').hidden = !isOwner();
     $('#meName').textContent = ME.user.name || ME.user.email; $('#meRole').textContent = isOwner() ? 'Owner' : (ME.user.title || 'Team');
